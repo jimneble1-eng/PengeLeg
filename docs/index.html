@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PengeLeg" />
+  <meta name="theme-color" content="#FFFDF5" />
+  <title>PengeLeg</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+      background: linear-gradient(180deg, #FFFDF5 0%, #E8F5FF 100%); color: #1F3352;
+      font-family: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    input, textarea { user-select: text; -webkit-user-select: text; }
+    .app-shell {
+      position: relative; width: 100%; max-width: 440px; height: 100dvh; min-height: -webkit-fill-available;
+      margin: 0 auto; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom));
+      padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    #confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 35; }
+    .hidden { display: none !important; }
+
+    .chunky-btn {
+      position: relative; border: 0; padding: 0; font-family: inherit; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: transform 0.13s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.13s ease, opacity 0.15s ease;
+    }
+    .chunky-btn:active:not(:disabled) { transform: translateY(4px) scale(0.97); }
+    .chunky-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-play { background: #38C470; color: #fff; box-shadow: 0 8px 0 #249452, 0 14px 26px rgba(56, 196, 112, 0.34); }
+    .btn-play:active:not(:disabled) { box-shadow: 0 3px 0 #249452, 0 6px 14px rgba(56, 196, 112, 0.25); }
+    .btn-speaker { background: #3399F5; color: #fff; box-shadow: 0 6px 0 #1F70C7, 0 10px 20px rgba(51, 153, 245, 0.28); }
+    .btn-hint { background: #FCC22E; color: #fff; box-shadow: 0 5px 0 #D18F14, 0 8px 16px rgba(252, 194, 46, 0.28); }
+    .btn-hint-encourage { box-shadow: 0 5px 0 #D18F14, 0 0 0 8px rgba(252, 194, 46, 0.52); animation: hintEncourage 0.9s ease-in-out infinite; }
+    @keyframes hintEncourage { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.11); } }
+    .btn-hint-used { background: #CBD5E1; color: #64748B; box-shadow: 0 3px 0 #94A3B8; opacity: 0.62; cursor: not-allowed; }
+    .btn-gold { background: #FCC22E; color: #fff; box-shadow: 0 5px 0 #D18F14, 0 8px 16px rgba(252, 194, 46, 0.26); }
+    .btn-home-big { background: #FFFFFF; color: #5A6D88; box-shadow: 0 6px 0 #CCDEF0, 0 10px 18px rgba(31, 51, 82, 0.10); }
+
+    .ans-tile {
+      background: #FFFFFF; border: 2px solid #D4E2F0; box-shadow: 0 5px 0 #CCDEF0;
+      color: #1F3352; font-weight: 900; font-variant-numeric: tabular-nums;
+    }
+    .ans-tile:active:not(:disabled) { transform: translateY(4px) scale(0.96); box-shadow: 0 1px 0 #CCDEF0; }
+    .ans-tile.tile-soft-flash { border-color: #F2BD61; box-shadow: 0 5px 0 #E5AC4C; }
+    .ans-tile.tile-correct-pop { background: #E3FAED; border: 3px solid #3DC275; box-shadow: 0 5px 0 #249452; color: #166534; }
+
+    /* Authentic Danish Coins & Banknotes */
+    .dk-coin {
+      border-radius: 50%;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      position: relative;
+    }
+    .dk-coin.silver {
+      background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #E2E8F0 52%, #CBD5E1 100%);
+      border: 3px solid #94A3B8;
+      box-shadow: 0 5px 0 #64748B, inset 0 2px 4px rgba(255,255,255,0.9);
+      color: #1E293B;
+    }
+    .dk-coin.silver::before {
+      content: "";
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #F1F5F9; border: 1.5px solid #94A3B8;
+      margin-bottom: 2px;
+      box-shadow: inset 0 1px 2px rgba(15,23,42,0.22);
+    }
+    .dk-coin.gold {
+      background: radial-gradient(circle at 32% 28%, #FEF08A 0%, #FACC15 52%, #EAB308 100%);
+      border: 3px solid #CA8A04;
+      box-shadow: 0 5px 0 #A16207, inset 0 2px 5px rgba(255,255,255,0.75);
+      color: #713F12;
+    }
+    .dk-bill {
+      border-radius: 14px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .dk-bill.bill50 {
+      background: linear-gradient(135deg, #DDD6FE 0%, #C4B5FD 60%, #A78BFA 100%);
+      border: 3px solid #7C3AED;
+      box-shadow: 0 5px 0 #5B21B6;
+      color: #4C1D95;
+    }
+    .dk-bill.bill100 {
+      background: linear-gradient(135deg, #FDE68A 0%, #FDBA74 60%, #FB923C 100%);
+      border: 3px solid #EA580C;
+      box-shadow: 0 5px 0 #9A3412;
+      color: #7C2D12;
+    }
+    .coin-hint-glow {
+      box-shadow: 0 5px 0 #D18F14, 0 0 0 6px rgba(252, 194, 46, 0.72) !important;
+      animation: hintEncourage 0.9s ease-in-out infinite;
+    }
+
+    .counter-coin-chip {
+      height: 36px; padding: 0 11px; border-radius: 999px; font-weight: 900; font-size: 14px;
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer; border: 2px solid transparent;
+      font-family: inherit; animation: slotPop 0.22s ease;
+    }
+    .counter-coin-chip.silver { background: #E2E8F0; border-color: #94A3B8; color: #1E293B; }
+    .counter-coin-chip.gold { background: #FEF08A; border-color: #CA8A04; color: #713F12; }
+    .counter-coin-chip.bill50 { background: #DDD6FE; border-color: #7C3AED; color: #4C1D95; border-radius: 10px; }
+    .counter-coin-chip.bill100 { background: #FDBA74; border-color: #EA580C; color: #7C2D12; border-radius: 10px; }
+
+    .segmented-pill {
+      display: inline-flex; align-items: center; background: rgba(255, 255, 255, 0.94); padding: 5px;
+      border-radius: 999px; box-shadow: 0 4px 14px rgba(31, 51, 82, 0.08); border: 1.5px solid #DCEAF7; gap: 4px;
+    }
+    .seg-btn { border: 0; background: transparent; color: #5A6D88; font-family: inherit; font-size: 14px; font-weight: 900; padding: 8px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .seg-btn.active { background: #3399F5; color: #fff; box-shadow: 0 3px 10px rgba(51, 153, 245, 0.30); }
+    .lb-tabs { width: 100%; display: grid; grid-template-columns: 1fr 1fr; background: #E7F0FA; padding: 4px; border-radius: 16px; gap: 4px; }
+    .lb-tab { border: 0; background: transparent; color: #475569; font-family: inherit; font-size: 14px; font-weight: 900; padding: 9px 10px; border-radius: 12px; cursor: pointer; }
+    .lb-tab.active { background: #fff; color: #1F3352; box-shadow: 0 2px 8px rgba(31, 51, 82, 0.10); }
+
+    .screen { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .icon-circle-btn {
+      width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.9); color: #5A6D88;
+      box-shadow: 0 4px 12px rgba(31, 51, 82, 0.08); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+
+    #homeScreen { padding: 6px 18px 18px; gap: 12px; justify-content: space-between; }
+    .home-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; }
+    .mini-blocks { display: flex; gap: 5px; }
+    .mini-block { width: 30px; height: 32px; border-radius: 9px; color: #fff; font-size: 15px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 6px rgba(31, 51, 82, 0.14); }
+    .home-top-actions { display: flex; align-items: center; gap: 8px; }
+    .trophy-pill-btn {
+      height: 44px; padding: 0 14px; border-radius: 999px; background: #FFF7D6; color: #B45309;
+      box-shadow: 0 4px 12px rgba(252, 194, 46, 0.24); border: 1.5px solid #FDE68A;
+      font-family: inherit; font-size: 15px; font-weight: 900; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .profile-section {
+      background: rgba(255, 255, 255, 0.88); border-radius: 28px; padding: 16px 14px;
+      box-shadow: 0 10px 26px rgba(31, 51, 82, 0.08); display: flex; flex-direction: column; gap: 12px;
+    }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; font-size: 15px; font-weight: 900; color: #334E68; }
+    .profiles-strip { display: flex; align-items: stretch; gap: 12px; overflow-x: auto; padding: 4px 2px 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .profiles-strip::-webkit-scrollbar { display: none; }
+    .profile-card {
+      flex: 0 0 auto; width: 102px; padding: 10px 8px; border-radius: 22px; background: #F6FAFF; border: 2.5px solid #D8E6F4;
+      display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; font-family: inherit; color: #1F3352;
+    }
+    .profile-card.selected { background: #E9FBF0; border-color: #38C470; box-shadow: 0 6px 16px rgba(56, 196, 112, 0.24); }
+    .profile-card.add-new { background: #FFFDF5; border: 2.5px dashed #93C5FD; justify-content: center; color: #2563EB; }
+
+    .avatar-circle {
+      width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: #E2EEFA;
+      display: flex; align-items: center; justify-content: center; font-size: 34px;
+      border: 3px solid #fff; box-shadow: 0 4px 10px rgba(31, 51, 82, 0.12); flex-shrink: 0;
+    }
+    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar-sm { width: 36px; height: 36px; font-size: 19px; border-width: 2px; }
+    .avatar-md { width: 46px; height: 46px; font-size: 24px; border-width: 2.5px; }
+    .avatar-lg { width: 96px; height: 96px; font-size: 50px; border-width: 4px; }
+    .profile-name { font-size: 14px; font-weight: 900; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-best { font-size: 11px; font-weight: 800; color: #5A6D88; background: rgba(255, 255, 255, 0.85); padding: 2px 7px; border-radius: 999px; }
+    .first-player-cta {
+      width: 100%; padding: 18px 16px; border-radius: 22px; background: linear-gradient(135deg, #EFF7FF 0%, #FFF9E6 100%);
+      border: 2.5px dashed #60A5FA; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; font-family: inherit; color: #1F3352;
+    }
+    .mini-leaderboard { background: rgba(255, 255, 255, 0.84); border-radius: 24px; padding: 12px 14px; box-shadow: 0 8px 20px rgba(31, 51, 82, 0.06); display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+    .mini-lb-row { display: flex; align-items: center; gap: 10px; padding: 4px 2px; }
+    .home-play-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: auto; padding-bottom: 6px; }
+    #playBtn { width: 122px; height: 122px; border-radius: 50%; }
+
+    /* ==================== GAME SCREEN ==================== */
+    #gameScreen { padding: 4px 16px 12px; gap: 9px; }
+    .game-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .game-top-left { display: flex; align-items: center; gap: 7px; }
+    .timer-pill {
+      height: 38px; padding: 0 12px; border-radius: 999px; background: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(31, 51, 82, 0.08); border: 2px solid #D8E6F4;
+      display: inline-flex; align-items: center; gap: 5px; font-size: 16px; font-weight: 900; font-variant-numeric: tabular-nums; color: #1F3352;
+    }
+    .timer-pill.timer-warn { background: #FFF7DB; border-color: #F59E0B; color: #B45309; }
+    .timer-pill.timer-urgent { background: #FFE8E8; border-color: #F87171; color: #B91C1C; animation: playPulse 0.9s ease-in-out infinite; }
+    .score-pill { height: 36px; padding: 0 11px; border-radius: 999px; background: #FFF9E6; border: 2px solid #FDE68A; display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; color: #92400E; }
+    .level-pill { height: 36px; padding: 0 11px; border-radius: 999px; color: #fff; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 900; box-shadow: 0 3px 8px rgba(31, 51, 82, 0.14); flex-shrink: 0; }
+    .level-progress-strip { display: flex; align-items: center; gap: 8px; padding: 0 2px; }
+    .progress-bar { flex: 1; display: flex; align-items: center; gap: 6px; }
+    .progress-cap { flex: 1; height: 14px; border-radius: 999px; display: flex; align-items: center; justify-content: center; transition: all 0.28s ease; }
+
+    /* Shop Card */
+    .prompt-wrap { position: relative; padding-top: 10px; width: 100%; }
+    .praise-badge {
+      position: absolute; top: -4px; left: 50%; transform: translateX(-50%); z-index: 10;
+      padding: 6px 16px; border-radius: 999px; color: #fff; font-size: 17px; font-weight: 900;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(31, 51, 82, 0.18);
+    }
+    .shop-card {
+      width: 100%; border-radius: 30px; background: #fff; border: 3px solid transparent;
+      box-shadow: 0 10px 26px rgba(31, 51, 82, 0.08); overflow: hidden;
+      display: flex; flex-direction: column; position: relative; transition: border-color 0.25s ease;
+    }
+    .kiosk-awning {
+      height: 14px; width: 100%;
+      background: repeating-linear-gradient(90deg, #FC7375 0 24px, #FFFDF5 24px 48px);
+      border-bottom: 2px solid #F1F5F9;
+    }
+    .shop-card-body {
+      padding: 14px 14px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; position: relative;
+    }
+    .card-speaker-corner { position: absolute; top: 10px; right: 10px; }
+    #speakerBtn { width: 48px; height: 48px; border-radius: 50%; }
+
+    .shop-items-row {
+      display: flex; align-items: center; justify-content: center; gap: 14px; padding: 2px 48px; flex-wrap: wrap;
+    }
+    .shop-item-box {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      background: #FFFDF7; border: 2px solid #FDE68A; border-radius: 20px; padding: 8px 14px;
+    }
+    .shop-emoji { font-size: 50px; line-height: 1.05; }
+    .price-tag {
+      background: #FC7375; color: #fff; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums;
+      padding: 3px 12px; border-radius: 999px; box-shadow: 0 3px 0 #DC4E52;
+    }
+
+    /* Interactive Coin Counter Tray */
+    .counter-box {
+      width: 100%; min-height: 68px; border-radius: 20px; background: #F4F9FF; border: 2px dashed #93C5FD;
+      padding: 8px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    }
+    .counter-coins-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+    .counter-header {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 800; color: #64748B;
+    }
+    .clear-counter-btn {
+      border: 0; background: #E2E8F0; color: #475569; border-radius: 999px; padding: 3px 10px;
+      font-family: inherit; font-size: 12px; font-weight: 900; cursor: pointer;
+    }
+    .hint-pill-box {
+      padding: 6px 14px; border-radius: 14px; background: #FFF7D6; border: 2px solid #FCD34D;
+      color: #92400E; font-size: 14px; font-weight: 900; text-align: center;
+    }
+
+    .change-prompt-row {
+      display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+      background: #F4F9FF; border: 2px solid #DBEAFE; border-radius: 18px; padding: 10px 14px; width: 100%;
+    }
+
+    .middle-action { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 60px; }
+    .attempts-pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88); box-shadow: 0 4px 10px rgba(31, 51, 82, 0.07);
+    }
+    .attempt-dot { width: 14px; height: 14px; border-radius: 50%; background: #38C470; transition: all 0.22s ease; }
+    .attempt-dot.used { background: #CBD5E1; transform: scale(0.75); opacity: 0.55; }
+    .attempt-dot.last-chance { background: #F59E0B; box-shadow: 0 0 8px rgba(245, 158, 11, 0.55); }
+    #hintBtn { width: 58px; height: 58px; border-radius: 50%; }
+    #paySubmitBtn { height: 58px; padding: 0 24px; border-radius: 999px; font-size: 19px; font-weight: 900; gap: 6px; }
+    #nextTaskBtn { height: 58px; padding: 0 28px; border-radius: 999px; }
+
+    .tile-tray {
+      margin-top: auto; width: 100%; display: flex; flex-direction: column; align-items: center;
+      justify-content: flex-end; gap: 12px; padding-bottom: 6px; transition: opacity 0.2s ease;
+    }
+    .tile-tray.tray-listening { opacity: 0.54; pointer-events: none; }
+    .tile-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; }
+
+    /* Complete + Modals */
+    #completeScreen { padding: 12px 18px 20px; gap: 14px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .complete-hero { background: #fff; border-radius: 28px; padding: 18px 16px; box-shadow: 0 10px 26px rgba(31, 51, 82, 0.08); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+    .complete-stats-grid { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+    .stat-box { background: #F6FAFF; border: 1.5px solid #DCEAF7; border-radius: 16px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .stat-val { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; color: #1F3352; }
+    .stat-lbl { font-size: 12px; font-weight: 700; color: #64748B; }
+    .complete-actions { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 4px 0 8px; }
+    #completeHomeBtn { width: 74px; height: 74px; border-radius: 50%; }
+    #playAgainBtn { height: 74px; padding: 0 28px; border-radius: 999px; font-size: 20px; font-weight: 900; gap: 10px; }
+
+    .lb-card { background: #fff; border-radius: 24px; padding: 14px; box-shadow: 0 8px 22px rgba(31, 51, 82, 0.07); display: flex; flex-direction: column; gap: 10px; }
+    .lb-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; background: #F8FBFF; border: 1.5px solid #E6F0FA; }
+    .lb-row.highlight { background: #FFF9DB; border-color: #FCD34D; box-shadow: 0 4px 12px rgba(252, 194, 46, 0.22); }
+    .lb-rank { width: 28px; text-align: center; font-size: 18px; font-weight: 900; flex-shrink: 0; }
+    .lb-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .lb-name { font-size: 15px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-sub { font-size: 12px; font-weight: 700; color: #64748B; }
+    .lb-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+    .lb-lvl-tag { font-size: 12px; font-weight: 900; color: #fff; padding: 2px 9px; border-radius: 999px; }
+    .lb-pts { font-size: 14px; font-weight: 900; color: #1F3352; font-variant-numeric: tabular-nums; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, 0.48); display: flex; align-items: flex-end; justify-content: center; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+    .modal-sheet { width: 100%; max-width: 440px; max-height: 90dvh; border-radius: 28px 28px 0 0; background: #F4F7FB; color: #1F3352; display: flex; flex-direction: column; overflow: hidden; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.22); }
+    .modal-header { padding: 15px 18px; background: #fff; border-bottom: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-between; font-weight: 900; font-size: 18px; }
+    .modal-close { border: 0; background: transparent; color: #2B82E6; font-weight: 800; font-size: 16px; cursor: pointer; padding: 4px 8px; font-family: inherit; }
+    .modal-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; display: flex; flex-direction: column; gap: 14px; font-size: 14px; }
+
+    .camera-stage { position: relative; width: 156px; height: 156px; border-radius: 50%; overflow: hidden; background: #DCEAF7; border: 5px solid #fff; box-shadow: 0 10px 26px rgba(31, 51, 82, 0.16); margin: 0 auto; display: flex; align-items: center; justify-content: center; }
+    .camera-stage video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .camera-stage img { width: 100%; height: 100%; object-fit: cover; }
+    .camera-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+    .cam-btn { height: 44px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 900; gap: 7px; }
+    .name-input { width: 100%; padding: 14px 16px; border-radius: 18px; border: 2.5px solid #CBD5E1; background: #fff; font-family: inherit; font-size: 20px; font-weight: 800; color: #1F3352; text-align: center; outline: none; }
+    .name-input:focus { border-color: #3399F5; box-shadow: 0 0 0 4px rgba(51, 153, 245, 0.18); }
+    .emoji-picker { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .emoji-opt { width: 46px; height: 46px; border-radius: 50%; border: 2px solid #E2E8F0; background: #fff; font-size: 24px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .emoji-opt.active { border-color: #38C470; background: #E9FBF0; transform: scale(1.08); }
+    .dialog-card { width: 90%; max-width: 360px; background: #fff; border-radius: 26px; padding: 22px 20px; text-align: center; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28); display: flex; flex-direction: column; gap: 14px; margin: auto; }
+    .p-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .p-label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #64748B; }
+    .p-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .p-reset-btn { width: 100%; padding: 13px; border-radius: 16px; border: 1.5px solid #FECDD3; background: #fff; color: #E11D48; font-weight: 800; font-size: 15px; font-family: inherit; cursor: pointer; }
+
+    @media (max-height: 700px) and (max-width: 679px) {
+      #homeScreen { gap: 8px; padding-bottom: 12px; }
+      .profile-section { padding: 12px; }
+      .avatar-circle { width: 54px; height: 54px; font-size: 28px; }
+      .profile-card { width: 92px; padding: 8px 6px; }
+      #playBtn { width: 106px; height: 106px; }
+      #gameScreen { gap: 6px; padding-bottom: 8px; }
+      .shop-emoji { font-size: 40px; }
+      .price-tag { font-size: 17px; }
+      .counter-box { min-height: 54px; padding: 6px 8px; }
+      #speakerBtn { width: 44px; height: 44px; }
+      .middle-action { min-height: 50px; }
+      #hintBtn { width: 50px; height: 50px; }
+      #paySubmitBtn { height: 50px; font-size: 17px; }
+      #nextTaskBtn { height: 50px; }
+    }
+
+    @media (min-width: 680px) {
+      .app-shell {
+        max-width: 800px;
+        padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(22px, env(safe-area-inset-bottom));
+        padding-left: max(26px, env(safe-area-inset-left)); padding-right: max(26px, env(safe-area-inset-right));
+      }
+      .icon-circle-btn { width: 54px; height: 54px; }
+      .trophy-pill-btn { height: 54px; padding: 0 20px; font-size: 18px; }
+      .mini-block { width: 40px; height: 42px; font-size: 19px; border-radius: 12px; }
+      #homeScreen { padding: 14px 20px 28px; gap: 20px; }
+      .profile-section { border-radius: 34px; padding: 22px; gap: 16px; }
+      .section-heading { font-size: 19px; }
+      .profile-card { width: 132px; padding: 14px 10px; border-radius: 26px; gap: 8px; }
+      .avatar-circle { width: 84px; height: 84px; font-size: 44px; }
+      .avatar-sm { width: 44px; height: 44px; font-size: 22px; }
+      .avatar-md { width: 54px; height: 54px; font-size: 28px; }
+      .profile-name { font-size: 17px; max-width: 112px; }
+      .seg-btn { font-size: 17px; padding: 10px 24px; }
+      .lb-tab { font-size: 16px; padding: 11px 14px; }
+      #playBtn { width: 158px; height: 158px; }
+      #playBtn svg { width: 68px; height: 68px; }
+      #gameScreen { padding: 10px 20px 22px; gap: 16px; }
+      .timer-pill { height: 46px; padding: 0 18px; font-size: 21px; }
+      .score-pill { height: 44px; padding: 0 16px; font-size: 19px; }
+      .level-pill { height: 44px; padding: 0 16px; font-size: 18px; }
+      .progress-cap { height: 20px; }
+      .shop-card { border-radius: 36px; max-width: 680px; margin: 0 auto; }
+      .shop-card-body { padding: 22px 26px 18px; gap: 14px; }
+      .shop-emoji { font-size: 70px; }
+      .price-tag { font-size: 26px; padding: 5px 18px; }
+      .counter-box { min-height: 90px; padding: 12px 16px; }
+      .counter-coin-chip { height: 42px; padding: 0 14px; font-size: 17px; }
+      #speakerBtn { width: 64px; height: 64px; }
+      #speakerBtn svg { width: 30px; height: 30px; }
+      .praise-badge { font-size: 22px; padding: 9px 24px; top: -8px; }
+      .middle-action { min-height: 78px; gap: 22px; }
+      .attempt-dot { width: 17px; height: 17px; }
+      #hintBtn { width: 74px; height: 74px; }
+      #hintBtn svg { width: 34px; height: 34px; }
+      #paySubmitBtn { height: 74px; padding: 0 36px; font-size: 24px; }
+      #nextTaskBtn { height: 74px; padding: 0 40px; }
+      .modal-backdrop { align-items: center; padding: 28px; }
+      .modal-sheet { max-width: 580px; height: auto; max-height: 84dvh; border-radius: 30px; padding-bottom: 0; }
+      .camera-stage { width: 184px; height: 184px; }
+    }
+
+    @media (min-width: 900px) and (orientation: landscape) { .app-shell { max-width: 980px; } }
+    @media (min-width: 900px) and (orientation: landscape) and (max-height: 880px) {
+      #homeScreen { padding: 8px 20px 16px; gap: 12px; }
+      #playBtn { width: 132px; height: 132px; }
+      #gameScreen { padding: 6px 20px 12px; gap: 10px; }
+      .shop-card { max-width: 640px; }
+      .shop-emoji { font-size: 54px; }
+      .counter-box { min-height: 70px; }
+      .middle-action { min-height: 62px; }
+      #hintBtn { width: 62px; height: 62px; }
+      #paySubmitBtn { height: 62px; font-size: 21px; }
+    }
+
+    .landscape-guard { display: none; position: fixed; inset: 0; z-index: 55; background: linear-gradient(180deg, #FFFDF5 0%, #E8F5FF 100%); align-items: center; justify-content: center; flex-direction: column; gap: 12px; text-align: center; padding: 24px; font-size: 20px; font-weight: 800; }
+    @media (orientation: landscape) and (max-height: 480px) { .landscape-guard { display: flex; } }
+
+    @keyframes gentleWiggle { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(4px); } }
+    .wiggle-now { animation: gentleWiggle 0.36s ease-in-out; }
+    @keyframes playPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+    .play-pulse { animation: playPulse 2.4s ease-in-out infinite; }
+    @keyframes slotPop { 0% { transform: scale(0.65); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes speakRing { 0% { box-shadow: 0 6px 0 #1F70C7, 0 0 0 0 rgba(51, 153, 245, 0.55); } 100% { box-shadow: 0 6px 0 #1F70C7, 0 0 0 16px rgba(51, 153, 245, 0); } }
+    .speaking-pulse { animation: speakRing 0.9s ease-out infinite; }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="landscape-guard" aria-hidden="true">
+    <div style="font-size:52px;">📱</div>
+    <div>Vend telefonen opret</div>
+  </div>
+
+  <main class="app-shell">
+    <section id="homeScreen" class="screen">
+      <div class="home-top">
+        <div class="home-brand" aria-hidden="true">
+          <div class="mini-blocks">
+            <div class="mini-block" style="background:#FAAD29;transform:rotate(-4deg);">🪙</div>
+            <div class="mini-block" style="background:#3899F5;transform:rotate(3deg);">10</div>
+            <div class="mini-block" style="background:#3DBD75;transform:rotate(-3deg);">kr</div>
+            <div class="mini-block" style="background:#FC7375;transform:rotate(4deg);">🏪</div>
+          </div>
+        </div>
+        <div class="home-top-actions">
+          <button id="openLeaderboardBtn" class="trophy-pill-btn" aria-label="High Score"><span>🏆</span><span>High Score</span></button>
+          <button id="openParentBtn" class="icon-circle-btn" aria-label="Forældreoversigt">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="4" y1="6" x2="20" y2="6"></line><circle cx="9" cy="6" r="2.2" fill="currentColor"></circle>
+              <line x1="4" y1="12" x2="20" y2="12"></line><circle cx="15" cy="12" r="2.2" fill="currentColor"></circle>
+              <line x1="4" y1="18" x2="20" y2="18"></line><circle cx="11" cy="18" r="2.2" fill="currentColor"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <div class="section-heading">
+          <span>👤 Hvem er købmand?</span>
+          <span id="selectedPlayerHint" style="font-size:13px;color:#38C470;"></span>
+        </div>
+        <div id="profilesContainer"></div>
+      </div>
+
+      <div id="homeMiniLeaderboard" class="mini-leaderboard hidden" role="button" tabindex="0"></div>
+
+      <div class="home-play-wrap">
+        <div class="segmented-pill" role="tablist" aria-label="Vælg spilletid">
+          <button id="dur5Btn" type="button" class="seg-btn active" role="tab">⏱ 5 min</button>
+          <button id="dur10Btn" type="button" class="seg-btn" role="tab">⏱ 10 min</button>
+        </div>
+        <button id="playBtn" class="chunky-btn btn-play play-pulse" aria-label="Start købmandsspil">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="currentColor" style="margin-left:6px;">
+            <path d="M6 4.75a1.5 1.5 0 0 1 2.28-1.28l11.5 7.25a1.5 1.5 0 0 1 0 2.56l-11.5 7.25A1.5 1.5 0 0 1 6 19.25V4.75z"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen hidden">
+      <div class="game-top">
+        <div class="game-top-left">
+          <button id="gameHomeBtn" class="icon-circle-btn" aria-label="Stop spil">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M11.47 3.84a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.06l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 0 0 1.061 1.06l8.69-8.69Z"/>
+              <path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z"/>
+            </svg>
+          </button>
+          <div id="gamePlayerAvatar" class="avatar-circle avatar-sm"></div>
+        </div>
+
+        <div id="timerPill" class="timer-pill" aria-label="Tid tilbage"><span>⏱</span><span id="timerText">05:00</span></div>
+
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="score-pill" aria-label="Point"><span>⭐</span><span id="scoreText">0</span></div>
+          <div id="gameLevelBadge" class="level-pill">N1</div>
+        </div>
+      </div>
+
+      <div class="level-progress-strip"><div id="progressBar" class="progress-bar"></div></div>
+
+      <div class="prompt-wrap">
+        <div id="praiseBadge" class="praise-badge hidden"></div>
+        <div id="shopCard" class="shop-card">
+          <div class="kiosk-awning"></div>
+          <div class="shop-card-body">
+            <div class="card-speaker-corner">
+              <button id="speakerBtn" class="chunky-btn btn-speaker" aria-label="Hør opgaven igen">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 0 0 1.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06ZM18.584 5.106a.75.75 0 0 1 1.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 0 1-1.06-1.06 8.25 8.25 0 0 0 0-11.668.75.75 0 0 1 0-1.06Z"/>
+                  <path d="M15.932 7.757a.75.75 0 0 1 1.061 0 6 6 0 0 1 0 8.486.75.75 0 0 1-1.06-1.061 4.5 4.5 0 0 0 0-6.364.75.75 0 0 1 0-1.06Z"/>
+                </svg>
+              </button>
+            </div>
+            <div id="shopItemsStage" class="shop-items-row"></div>
+            <div id="shopWorkStage" style="width:100%;"></div>
+            <div id="shopHintBox" class="hint-pill-box hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="middle-action">
+        <div id="attemptsPill" class="attempts-pill" aria-label="Forsøg tilbage før ny kunde">
+          <span class="attempt-dot" id="dot0"></span>
+          <span class="attempt-dot" id="dot1"></span>
+        </div>
+
+        <button id="hintBtn" class="chunky-btn btn-hint" aria-label="Få hjælp (1 pr. opgave)">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2Zm-2.5 18a.75.75 0 0 0 0 1.5h5a.75.75 0 0 0 0-1.5h-5Z"/>
+          </svg>
+        </button>
+
+        <button id="paySubmitBtn" class="chunky-btn btn-play hidden">✓ Betal!</button>
+
+        <button id="nextTaskBtn" class="chunky-btn btn-play hidden" aria-label="Næste kunde">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"></path><path d="m13 5 7 7-7 7"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div id="tileTray" class="tile-tray"></div>
+    </section>
+
+    <section id="completeScreen" class="screen hidden">
+      <div class="complete-hero">
+        <div id="completeAvatar" class="avatar-circle avatar-lg"></div>
+        <div id="completeHeadline" style="font-size:28px;font-weight:900;">Super købmand!</div>
+        <div id="completeRecordBadge" class="hidden" style="background:#FEF3C7;color:#B45309;font-size:14px;font-weight:900;padding:4px 14px;border-radius:999px;border:1.5px solid #FCD34D;">🎉 Ny rekord!</div>
+        <div class="complete-stats-grid">
+          <div class="stat-box"><div id="resLevel" class="stat-val">1</div><div class="stat-lbl">Niveau</div></div>
+          <div class="stat-box"><div id="resScore" class="stat-val">0</div><div class="stat-lbl">Point</div></div>
+          <div class="stat-box"><div id="resSolved" class="stat-val">0</div><div class="stat-lbl">Kunder hjulpet</div></div>
+        </div>
+      </div>
+
+      <div class="complete-actions">
+        <button id="completeHomeBtn" class="chunky-btn btn-home-big" aria-label="Tilbage til forsiden">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M11.47 3.84a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.06l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 0 0 1.061 1.06l8.69-8.69Z"/>
+            <path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z"/>
+          </svg>
+        </button>
+        <button id="playAgainBtn" class="chunky-btn btn-play">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 4.75a1.5 1.5 0 0 1 2.28-1.28l11.5 7.25a1.5 1.5 0 0 1 0 2.56l-11.5 7.25A1.5 1.5 0 0 1 6 19.25V4.75z"/>
+          </svg>
+          <span>Spil igen</span>
+        </button>
+      </div>
+
+      <div class="lb-card">
+        <div class="section-heading">
+          <span id="completeLbHeading">🏆 High Score · 5 min</span>
+          <span style="font-size:12px;color:#64748B;">Højeste niveau & point</span>
+        </div>
+        <div class="lb-tabs" role="tablist" aria-label="Vælg High Score liste">
+          <button id="compTab5" type="button" class="lb-tab active">⏱ 5 minutter</button>
+          <button id="compTab10" type="button" class="lb-tab">⏱ 10 minutter</button>
+        </div>
+        <div id="completeLeaderboardList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="newPlayerBackdrop" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header"><span>Ny spiller</span><button id="closeNewPlayerBtn" class="modal-close">Annuller</button></div>
+      <div class="modal-body" style="align-items:center;">
+        <div class="camera-stage" id="cameraStage">
+          <video id="cameraVideo" class="hidden" playsinline webkit-playsinline autoplay muted></video>
+          <img id="photoPreview" class="hidden" alt="Spillerfoto" />
+          <span id="fallbackEmojiPreview" style="font-size:74px;">🦊</span>
+        </div>
+        <div class="camera-actions">
+          <button id="startCamBtn" type="button" class="chunky-btn btn-speaker cam-btn"><span>📸</span><span>Åbn frontkamera</span></button>
+          <button id="snapPhotoBtn" type="button" class="chunky-btn btn-play cam-btn hidden"><span>📸</span><span>Tag billede!</span></button>
+          <button id="retakePhotoBtn" type="button" class="chunky-btn btn-gold cam-btn hidden"><span>🔄</span><span>Tag nyt billede</span></button>
+          <label for="fileCameraInput" id="fileCameraLabel" class="chunky-btn btn-home-big cam-btn" style="font-size:13px;padding:0 13px;"><span>🖼️</span><span>Vælg / kamera</span></label>
+          <input id="fileCameraInput" type="file" accept="image/*" capture="user" class="hidden" />
+        </div>
+        <div id="cameraStatusMsg" class="hidden" style="font-size:12px;color:#64748B;text-align:center;"></div>
+        <div class="emoji-picker" id="emojiAvatarPicker" aria-label="Vælg figur"></div>
+        <div style="width:100%;max-width:340px;">
+          <input id="playerNameInput" class="name-input" type="text" maxlength="16" placeholder="Skriv dit navn..." autocomplete="off" autocapitalize="words" />
+        </div>
+        <button id="savePlayerBtn" type="button" disabled class="chunky-btn btn-play" style="width:100%;max-width:340px;height:56px;border-radius:20px;font-size:19px;font-weight:900;margin-top:4px;margin-bottom:8px;">Gem spiller og spil!</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="leaderboardBackdrop" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header"><span>🏆 High Score</span><button id="closeLeaderboardBtn" class="modal-close">Luk</button></div>
+      <div id="leaderboardModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="stopConfirmBackdrop" class="modal-backdrop hidden">
+    <div class="dialog-card">
+      <div style="font-size:44px;">⏱</div>
+      <div style="font-size:21px;font-weight:900;">Vil du stoppe runden nu?</div>
+      <div id="stopConfirmMsg" style="font-size:14px;color:#64748B;">Dine point fra runden gemmes på High Score-listen.</div>
+      <div style="display:flex;gap:10px;margin-top:6px;">
+        <button id="cancelStopBtn" class="chunky-btn btn-play" style="flex:1;height:50px;border-radius:16px;font-size:16px;font-weight:900;">Fortsæt</button>
+        <button id="confirmStopBtn" class="chunky-btn btn-home-big" style="flex:1;height:50px;border-radius:16px;font-size:16px;font-weight:900;">Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="parentSheetBackdrop" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header"><span>Forældreoversigt</span><button id="closeParentBtn" class="modal-close">Luk</button></div>
+      <div id="parentSheetContent" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="money-engine.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    const DURATION_OPTIONS = [5, 10];
+    const TASKS_PER_LEVEL = 4;
+    const MAX_HINTS_PER_TASK = 1;
+    const MAX_WRONG_PER_TASK = 2;
+    const LEVEL_UP_BONUS = 25;
+
+    const LEVEL_COLORS = ["#3DBD75", "#339EEB", "#F5992E", "#996BEB", "#EC4899", "#14B8A6", "#EAB308"];
+    function levelColor(lvl) { return LEVEL_COLORS[(Math.max(1, lvl) - 1) % LEVEL_COLORS.length]; }
+    const PRAISE_PHRASES = ["Tak for handlen!", "Sådan!", "Flot regnet!", "Sejt!", "Super købmand!", "Hurra!"];
+    const AVATAR_EMOJIS = ["🦊", "🦁", "🐼", "🦄", "🐸", "🤖", "⚽️", "🦖"];
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function avatarHTML(profile) {
+      if (profile && profile.photoDataUrl) return `<img src="${profile.photoDataUrl}" alt="${escapeHtml(profile.name)}" />`;
+      return `<span>${(profile && profile.fallbackEmoji) || "🦊"}</span>`;
+    }
+
+    function formatDateDK(ts) {
+      try { return new Date(ts).toLocaleDateString("da-DK", { day: "numeric", month: "short" }); }
+      catch (_) { return ""; }
+    }
+
+    function layoutProfile() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const isTablet = w >= 680;
+      const isTabletLandscape = w >= 900 && w > h;
+      const isTightLandscape = isTabletLandscape && h <= 880;
+      const isCompact = !isTablet && h < 700;
+      let availW;
+      if (isTabletLandscape) availW = Math.min(920, w - 64);
+      else if (isTablet) availW = Math.min(720, w - 64);
+      else availW = Math.max(280, Math.min(440, w) - 32);
+      return { isTablet, isTabletLandscape, isTightLandscape, isCompact, availW };
+    }
+
+    const speech = {
+      voice: null,
+      init() {
+        const pick = () => {
+          if (!("speechSynthesis" in window)) return;
+          const voices = window.speechSynthesis.getVoices() || [];
+          const da = voices.filter(v => (v.lang || "").toLowerCase().startsWith("da"));
+          this.voice =
+            da.find(v => /premium|enhanced|forbedret/i.test(v.name)) ||
+            da.find(v => /sara|magnus|christel|jeppe/i.test(v.name)) ||
+            da[0] || null;
+        };
+        pick();
+        if ("speechSynthesis" in window && "onvoiceschanged" in window.speechSynthesis) {
+          window.speechSynthesis.onvoiceschanged = pick;
+        }
+      },
+      speak(text, rate = 0.90, pitch = 1.03) {
+        if (!("speechSynthesis" in window)) return;
+        try {
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "da-DK";
+          if (this.voice) u.voice = this.voice;
+          u.rate = rate; u.pitch = pitch;
+          u.onstart = () => this.setSpeaking(true);
+          u.onend = () => this.setSpeaking(false);
+          u.onerror = () => this.setSpeaking(false);
+          this.setSpeaking(true);
+          window.speechSynthesis.speak(u);
+        } catch (_) { this.setSpeaking(false); }
+      },
+      stop() {
+        if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+        this.setSpeaking(false);
+      },
+      setSpeaking(flag) {
+        const btn = document.getElementById("speakerBtn");
+        if (btn) btn.classList.toggle("speaking-pulse", flag);
+      }
+    };
+    speech.init();
+
+    // Namespaced dk.pengeleg.* localStorage
+    const PROFILES_KEY = "dk.pengeleg.profiles.v1";
+    const SELECTED_PROFILE_KEY = "dk.pengeleg.selectedProfile.v1";
+    const SELECTED_DURATION_KEY = "dk.pengeleg.selectedDuration.v1";
+    const HIGHSCORES_KEY = "dk.pengeleg.highscores.v1";
+
+    function loadSelectedDuration() {
+      try {
+        const v = Number(localStorage.getItem(SELECTED_DURATION_KEY));
+        return DURATION_OPTIONS.includes(v) ? v : 5;
+      } catch (_) { return 5; }
+    }
+    function saveSelectedDuration(min) { try { localStorage.setItem(SELECTED_DURATION_KEY, String(min)); } catch (_) {} }
+
+    const ProfileStore = {
+      loadAll() {
+        try {
+          const raw = localStorage.getItem(PROFILES_KEY);
+          const list = raw ? JSON.parse(raw) : [];
+          return list.map(p => ({ ...p, best5: p.best5 || { level: 0, score: 0 }, best10: p.best10 || { level: 0, score: 0 } }));
+        } catch (_) { return []; }
+      },
+      saveAll(list) { try { localStorage.setItem(PROFILES_KEY, JSON.stringify(list)); } catch (_) {} },
+      getSelectedId() { try { return localStorage.getItem(SELECTED_PROFILE_KEY) || null; } catch (_) { return null; } },
+      setSelectedId(id) { try { if (id) localStorage.setItem(SELECTED_PROFILE_KEY, id); else localStorage.removeItem(SELECTED_PROFILE_KEY); } catch (_) {} },
+      create({ name, photoDataUrl, fallbackEmoji }) {
+        const list = this.loadAll();
+        const profile = {
+          id: "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          name: name.trim().slice(0, 16), photoDataUrl: photoDataUrl || null, fallbackEmoji: fallbackEmoji || "🦊",
+          best5: { level: 0, score: 0 }, best10: { level: 0, score: 0 }, gamesPlayed: 0, createdAt: Date.now()
+        };
+        list.unshift(profile); this.saveAll(list); this.setSelectedId(profile.id);
+        return profile;
+      },
+      updateStats(profileId, durationMin, level, score) {
+        const list = this.loadAll();
+        const p = list.find(x => x.id === profileId);
+        if (!p) return false;
+        const key = durationMin === 5 ? "best5" : "best10";
+        const prev = p[key] || { level: 0, score: 0 };
+        const isNewBest = level > prev.level || (level === prev.level && score > prev.score);
+        if (isNewBest) p[key] = { level, score };
+        p.gamesPlayed = (p.gamesPlayed || 0) + 1;
+        this.saveAll(list);
+        return isNewBest;
+      },
+      remove(profileId) {
+        const list = this.loadAll().filter(x => x.id !== profileId);
+        this.saveAll(list);
+        if (this.getSelectedId() === profileId) this.setSelectedId(list[0]?.id || null);
+      }
+    };
+
+    const HighScoreStore = {
+      loadAll() {
+        try {
+          const raw = localStorage.getItem(HIGHSCORES_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return arr.map(e => ({ ...e, durationMin: e.durationMin === 5 ? 5 : 10 }));
+        } catch (_) { return []; }
+      },
+      load(durationMin = 5) { return this.sortEntries(this.loadAll().filter(e => e.durationMin === durationMin)); },
+      sortEntries(arr) {
+        return [...arr].sort((a, b) => {
+          if (b.level !== a.level) return b.level - a.level;
+          if (b.score !== a.score) return b.score - a.score;
+          return (b.solved || 0) - (a.solved || 0);
+        });
+      },
+      record(entry) {
+        const all = this.loadAll(); all.push(entry);
+        const top5 = this.sortEntries(all.filter(e => e.durationMin === 5)).slice(0, 25);
+        const top10 = this.sortEntries(all.filter(e => e.durationMin === 10)).slice(0, 25);
+        try { localStorage.setItem(HIGHSCORES_KEY, JSON.stringify([...top5, ...top10])); } catch (_) {}
+        return entry.durationMin === 5 ? top5 : top10;
+      },
+      clear() { try { localStorage.removeItem(HIGHSCORES_KEY); } catch (_) {} }
+    };
+
+    const confetti = {
+      canvas: document.getElementById("confettiCanvas"),
+      particles: [], startTime: null, duration: 2100, raf: null,
+      fire() {
+        const dpr = window.devicePixelRatio || 1;
+        this.canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+        this.canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+        const palette = ["#FFC224", "#3DC775", "#389EF9", "#FC738A", "#A670F5", "#FF9433"];
+        const shapes = ["star", "ribbon", "ribbon", "dot"];
+        this.particles = Array.from({ length: 54 }, (_, i) => {
+          const angle = -Math.PI * (0.08 + Math.random() * 0.84);
+          const speed = 220 + Math.random() * 340;
+          return {
+            ox: 0.22 + Math.random() * 0.56, oy: 0.26 + Math.random() * 0.16,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            g: 460 + Math.random() * 190, wobble: 3 + Math.random() * 3.5,
+            phase: Math.random() * Math.PI * 2, angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 14, scale: 0.78 + Math.random() * 0.62,
+            color: palette[i % palette.length], shape: shapes[i % shapes.length]
+          };
+        });
+        this.startTime = performance.now();
+        if (this.raf) cancelAnimationFrame(this.raf);
+        this.loop();
+      },
+      drawStar(ctx, r) {
+        const ir = r * 0.44; ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const rad = i % 2 === 0 ? r : ir;
+          const th = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(th) * rad, Math.sin(th) * rad);
+          else ctx.lineTo(Math.cos(th) * rad, Math.sin(th) * rad);
+        }
+        ctx.closePath(); ctx.fill();
+      },
+      loop() {
+        const elapsedMs = performance.now() - this.startTime;
+        const ctx = this.canvas.getContext("2d");
+        const dpr = window.devicePixelRatio || 1;
+        const w = this.canvas.width / dpr; const h = this.canvas.height / dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+        if (elapsedMs > this.duration) { this.particles = []; this.raf = null; return; }
+        const t = elapsedMs / 1000; const progress = elapsedMs / this.duration;
+        const fade = progress > 0.72 ? Math.max(0, 1 - (progress - 0.72) / 0.28) : 1;
+        for (const p of this.particles) {
+          ctx.save(); ctx.globalAlpha = fade;
+          ctx.translate(w * p.ox + p.vx * t + Math.sin(t * p.wobble + p.phase) * 14, h * p.oy + p.vy * t + 0.5 * p.g * t * t);
+          ctx.rotate(p.angle + p.spin * t);
+          const sc = p.scale * (0.9 + 0.1 * Math.sin(t * 6 + p.phase));
+          ctx.scale(sc, sc); ctx.fillStyle = p.color;
+          if (p.shape === "star") this.drawStar(ctx, 9);
+          else if (p.shape === "ribbon") { if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(-6, -3.5, 12, 7, 2.5); ctx.fill(); } else ctx.fillRect(-6, -3.5, 12, 7); }
+          else { ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill(); }
+          ctx.restore();
+        }
+        this.raf = requestAnimationFrame(() => this.loop());
+      }
+    };
+
+    const state = {
+      screen: "home",
+      profiles: ProfileStore.loadAll(),
+      selectedProfileId: ProfileStore.getSelectedId(),
+      selectedDurationMin: loadSelectedDuration(),
+      activeLbTabMin: loadSelectedDuration(),
+      lastSavedScoreId: null,
+      lastRunWasNewRecord: false,
+
+      runDurationMin: 5,
+      level: 1,
+      tasksInLevel: 0,
+      score: 0,
+      tasksSolved: 0,
+      tasksSkipped: 0,
+      runEndTime: 0,
+      recentKeys: new Set(),
+
+      task: null,
+      placedCoins: [],
+      hintsUsedInTask: 0,
+      wrongCountInTask: 0,
+      isInputLocked: false,
+      isListenPause: false,
+      isSkippingTask: false,
+      encourageHint: false,
+      guidanceBanner: "",
+      isCelebrating: false,
+      celebrationPraise: "",
+      leveledUpJustNow: false,
+      lastPraise: null,
+
+      clockInterval: null,
+      autoAdvanceTimer: null,
+      speakTimer: null,
+      unlockTimer: null,
+      stepTimer: null
+    };
+
+    if (state.profiles.length && !state.profiles.some(p => p.id === state.selectedProfileId)) {
+      state.selectedProfileId = state.profiles[0].id;
+      ProfileStore.setSelectedId(state.selectedProfileId);
+    }
+
+    function activeProfile() { return state.profiles.find(p => p.id === state.selectedProfileId) || null; }
+    function placedSum() { return state.placedCoins.reduce((acc, v) => acc + v, 0); }
+
+    function clearRoundTimers() {
+      if (state.autoAdvanceTimer) { clearTimeout(state.autoAdvanceTimer); state.autoAdvanceTimer = null; }
+      if (state.speakTimer) { clearTimeout(state.speakTimer); state.speakTimer = null; }
+      if (state.unlockTimer) { clearTimeout(state.unlockTimer); state.unlockTimer = null; }
+      if (state.stepTimer) { clearTimeout(state.stepTimer); state.stepTimer = null; }
+    }
+    function stopClock() { if (state.clockInterval) { clearInterval(state.clockInterval); state.clockInterval = null; } }
+
+    function startTimedRun() {
+      const player = activeProfile();
+      if (!player) { openNewPlayerModal(); return; }
+      clearRoundTimers(); stopClock();
+
+      state.runDurationMin = state.selectedDurationMin;
+      state.activeLbTabMin = state.runDurationMin;
+      state.level = 1; state.tasksInLevel = 0; state.score = 0; state.tasksSolved = 0; state.tasksSkipped = 0;
+      state.recentKeys = new Set(); state.lastSavedScoreId = null; state.lastRunWasNewRecord = false;
+      state.runEndTime = Date.now() + state.runDurationMin * 60 * 1000;
+      state.screen = "playing";
+
+      loadNewTask(false);
+      render();
+      updateClockUI();
+      if (state.task) speech.speak(state.task.spokenPrompt, 0.90, 1.03);
+
+      state.clockInterval = setInterval(() => {
+        if (state.screen !== "playing") { stopClock(); return; }
+        const rem = updateClockUI();
+        if (rem <= 0) finishRun(true);
+      }, 250);
+    }
+
+    function updateClockUI() {
+      const remMs = Math.max(0, state.runEndTime - Date.now());
+      const totalSec = Math.ceil(remMs / 1000);
+      const mm = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const ss = String(totalSec % 60).padStart(2, "0");
+      const textEl = document.getElementById("timerText");
+      const pillEl = document.getElementById("timerPill");
+      if (textEl) textEl.textContent = `${mm}:${ss}`;
+      if (pillEl) {
+        pillEl.classList.toggle("timer-warn", totalSec <= 60 && totalSec > 15);
+        pillEl.classList.toggle("timer-urgent", totalSec <= 15);
+      }
+      return remMs;
+    }
+
+    function loadNewTask(autoSpeak) {
+      clearRoundTimers();
+      const task = PengeLegEngine.generateTask(state.level, state.recentKeys);
+      state.recentKeys.add(task.key);
+      if (state.recentKeys.size > 16) {
+        const first = state.recentKeys.values().next().value;
+        state.recentKeys.delete(first);
+      }
+      state.task = task;
+      state.placedCoins = [];
+      state.hintsUsedInTask = 0;
+      state.wrongCountInTask = 0;
+      state.isInputLocked = false;
+      state.isListenPause = false;
+      state.isSkippingTask = false;
+      state.encourageHint = false;
+      state.guidanceBanner = "";
+      state.isCelebrating = false;
+      state.celebrationPraise = "";
+      state.leveledUpJustNow = false;
+
+      if (autoSpeak) {
+        state.speakTimer = setTimeout(() => {
+          if (state.task && state.screen === "playing") speech.speak(state.task.spokenPrompt, 0.90, 1.03);
+        }, 200);
+      }
+    }
+
+    function repeatTaskAudio() {
+      if (!state.task) return;
+      if (state.speakTimer) { clearTimeout(state.speakTimer); state.speakTimer = null; }
+      speech.speak(state.task.spokenPrompt, 0.90, 1.03);
+    }
+
+    function addCoinToCounter(val) {
+      if (state.isCelebrating || state.isInputLocked || state.isSkippingTask || !state.task || state.task.mode !== "pay") return;
+      if (state.placedCoins.length >= 16) return;
+      state.placedCoins.push(val);
+      renderGame();
+    }
+
+    function removeCoinAt(idx) {
+      if (state.isCelebrating || state.isInputLocked || state.isSkippingTask) return;
+      state.placedCoins.splice(idx, 1);
+      renderGame();
+    }
+
+    function clearCounter() {
+      if (state.isCelebrating || state.isInputLocked || state.isSkippingTask) return;
+      state.placedCoins = [];
+      renderGame();
+    }
+
+    function submitPayment() {
+      if (state.isCelebrating || state.isInputLocked || state.isSkippingTask || !state.task || state.task.mode !== "pay") return;
+      const sum = placedSum();
+      if (sum === 0) return;
+      if (sum === state.task.targetAmount) {
+        handleTaskSolved();
+      } else {
+        const card = document.getElementById("shopCard");
+        handleWrongAttempt(card, `Du lagde ${sum} kr. — prøv igen!`);
+      }
+    }
+
+    function reshuffleActiveChoices() {
+      if (!state.task || !state.task.choices) return;
+      const activeIdx = [];
+      state.task.choices.forEach((c, idx) => { if (!c.eliminated) activeIdx.push(idx); });
+      if (activeIdx.length < 2) return;
+      const orig = activeIdx.map(i => state.task.choices[i].value).join(",");
+      let pool = activeIdx.map(i => state.task.choices[i]);
+      for (let t = 0; t < 8; t++) {
+        pool = shuffle(pool);
+        if (pool.map(c => c.value).join(",") !== orig) break;
+      }
+      if (pool.map(c => c.value).join(",") === orig) [pool[0], pool[1]] = [pool[1], pool[0]];
+      activeIdx.forEach((idx, off) => { state.task.choices[idx] = pool[off]; });
+    }
+
+    function tapChangeChoice(choiceId, btnEl) {
+      if (state.isCelebrating || state.isInputLocked || state.isSkippingTask || !state.task || state.task.mode !== "change") return;
+      const choice = state.task.choices.find(c => c.id === choiceId);
+      if (!choice || choice.eliminated) return;
+      if (choice.isCorrect) handleTaskSolved();
+      else handleWrongAttempt(btnEl, "Prøv én gang til!");
+    }
+
+    function handleWrongAttempt(wiggleEl, feedbackMsg) {
+      state.wrongCountInTask += 1;
+      state.isInputLocked = true;
+
+      if (wiggleEl) {
+        wiggleEl.classList.remove("wiggle-now", "tile-soft-flash");
+        void wiggleEl.offsetWidth;
+        wiggleEl.classList.add("wiggle-now", "tile-soft-flash");
+        setTimeout(() => wiggleEl.classList.remove("tile-soft-flash"), 360);
+      }
+      updateAttemptDotsUI();
+
+      if (state.unlockTimer) { clearTimeout(state.unlockTimer); state.unlockTimer = null; }
+      if (state.stepTimer) { clearTimeout(state.stepTimer); state.stepTimer = null; }
+
+      if (state.wrongCountInTask >= MAX_WRONG_PER_TASK) {
+        state.isSkippingTask = true;
+        state.tasksSkipped += 1;
+        state.stepTimer = setTimeout(() => {
+          if (state.screen !== "playing") return;
+          state.isListenPause = true;
+          state.guidanceBanner = "🔄 Ny kunde · 0 point";
+          renderGame();
+          speech.speak("Vi tager en ny kunde!", 0.92, 1.04);
+          state.autoAdvanceTimer = setTimeout(() => {
+            if (state.screen !== "playing") return;
+            loadNewTask(true);
+            renderGame();
+          }, 1200);
+        }, 340);
+        return;
+      }
+
+      state.stepTimer = setTimeout(() => {
+        if (state.screen !== "playing" || state.isCelebrating) return;
+        state.isListenPause = true;
+        state.encourageHint = state.hintsUsedInTask < MAX_HINTS_PER_TASK;
+        state.guidanceBanner = `🪙 ${feedbackMsg}`;
+        if (state.task && state.task.mode === "change") reshuffleActiveChoices();
+        renderGame();
+        speech.speak(feedbackMsg.replace("kr.", "kroner"), 0.90, 1.03);
+
+        state.unlockTimer = setTimeout(() => {
+          state.isInputLocked = false;
+          state.isListenPause = false;
+          state.guidanceBanner = "";
+          if (state.screen === "playing" && !state.isCelebrating && !state.isSkippingTask) renderGame();
+        }, 1050);
+      }, 340);
+    }
+
+    function requestHint() {
+      if (state.isCelebrating || state.isSkippingTask || !state.task || state.hintsUsedInTask >= MAX_HINTS_PER_TASK) return;
+      if (state.unlockTimer) { clearTimeout(state.unlockTimer); state.unlockTimer = null; }
+      if (state.stepTimer) { clearTimeout(state.stepTimer); state.stepTimer = null; }
+      state.isInputLocked = false;
+      state.isListenPause = false;
+      state.encourageHint = false;
+      state.guidanceBanner = "";
+
+      state.hintsUsedInTask += 1;
+
+      if (state.task.mode === "change") {
+        const wrongChoices = shuffle(state.task.choices.filter(c => !c.isCorrect && !c.eliminated));
+        const toRemove = Math.max(2, Math.floor(wrongChoices.length / 2));
+        wrongChoices.slice(0, toRemove).forEach(c => { c.eliminated = true; });
+      }
+      renderGame();
+    }
+
+    function handleTaskSolved() {
+      const basePts = state.level * 10;
+      const earned = state.hintsUsedInTask > 0 ? Math.max(5, Math.round(basePts / 2)) : basePts;
+      state.score += earned;
+      state.tasksSolved += 1;
+      state.tasksInLevel += 1;
+
+      let leveledUp = false;
+      if (state.tasksInLevel >= TASKS_PER_LEVEL) {
+        state.level += 1; state.tasksInLevel = 0; state.score += LEVEL_UP_BONUS; leveledUp = true;
+      }
+
+      state.leveledUpJustNow = leveledUp;
+      state.isCelebrating = true;
+      state.isInputLocked = false;
+      state.isListenPause = false;
+      state.encourageHint = false;
+      state.guidanceBanner = "";
+
+      if (leveledUp) {
+        state.celebrationPraise = `Niveau ${state.level}! +${earned + LEVEL_UP_BONUS}p`;
+        speech.speak(`Hurra! Niveau ${state.level}!`, 0.92, 1.08);
+      } else {
+        const choices = PRAISE_PHRASES.filter(p => p !== state.lastPraise);
+        const phrase = choices[Math.floor(Math.random() * choices.length)] || "Flot!";
+        state.lastPraise = phrase;
+        state.celebrationPraise = `${phrase} +${earned}p`;
+        speech.speak(phrase, 0.94, 1.08);
+      }
+
+      renderGame();
+      confetti.fire();
+      state.autoAdvanceTimer = setTimeout(() => advanceToNextTask(false), leveledUp ? 2100 : 1550);
+    }
+
+    function advanceToNextTask(fromUserTap = false) {
+      clearRoundTimers();
+      if (!state.isCelebrating || state.screen !== "playing") return;
+      if (Date.now() >= state.runEndTime) { finishRun(true); return; }
+      loadNewTask(!fromUserTap);
+      renderGame();
+      if (fromUserTap && state.task) speech.speak(state.task.spokenPrompt, 0.90, 1.03);
+    }
+
+    function finishRun(timeExpired) {
+      clearRoundTimers(); stopClock();
+      const player = activeProfile();
+      let isNewRecord = false;
+      if (player && state.score > 0) {
+        isNewRecord = ProfileStore.updateStats(player.id, state.runDurationMin, state.level, state.score);
+        state.profiles = ProfileStore.loadAll();
+        const entry = {
+          id: "hs_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          profileId: player.id, durationMin: state.runDurationMin,
+          name: player.name, photoDataUrl: player.photoDataUrl, fallbackEmoji: player.fallbackEmoji,
+          level: state.level, score: state.score, solved: state.tasksSolved, date: Date.now()
+        };
+        state.lastSavedScoreId = entry.id;
+        HighScoreStore.record(entry);
+      }
+      state.activeLbTabMin = state.runDurationMin;
+      state.lastRunWasNewRecord = isNewRecord;
+      state.isCelebrating = false;
+      state.screen = "complete";
+      render();
+      confetti.fire();
+
+      if (isNewRecord && state.score > 0) speech.speak("Ny rekord! Du er en verdensklasse købmand!", 0.92, 1.08);
+      else if (timeExpired) speech.speak("Butikken lukker! Mega godt klaret!", 0.92, 1.06);
+      else speech.speak("Godt kæmpet!", 0.94, 1.06);
+    }
+
+    function returnHomeDirect() {
+      clearRoundTimers(); stopClock(); speech.stop();
+      state.profiles = ProfileStore.loadAll();
+      state.screen = "home";
+      render();
+    }
+
+    function render() {
+      document.getElementById("homeScreen").classList.toggle("hidden", state.screen !== "home");
+      document.getElementById("gameScreen").classList.toggle("hidden", state.screen !== "playing");
+      document.getElementById("completeScreen").classList.toggle("hidden", state.screen !== "complete");
+      if (state.screen === "home") renderHome();
+      if (state.screen === "playing") renderGame();
+      if (state.screen === "complete") renderComplete();
+    }
+
+    function renderHome() {
+      const container = document.getElementById("profilesContainer");
+      const hintEl = document.getElementById("selectedPlayerHint");
+      const selected = activeProfile();
+      hintEl.textContent = selected ? `Klar: ${selected.name}` : "";
+
+      if (state.profiles.length === 0) {
+        container.innerHTML = `
+          <button id="firstCreateBtn" class="first-player-cta" type="button">
+            <span style="font-size:46px;">📸</span>
+            <span style="font-size:18px;font-weight:900;">Opret spiller</span>
+            <span style="font-size:13px;font-weight:700;color:#64748B;">Skriv dit navn og tag et selfie!</span>
+          </button>`;
+        document.getElementById("firstCreateBtn").addEventListener("click", () => openNewPlayerModal());
+      } else {
+        const strip = document.createElement("div");
+        strip.className = "profiles-strip";
+        state.profiles.forEach(p => {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = `profile-card ${p.id === state.selectedProfileId ? "selected" : ""}`;
+          const modeBest = state.selectedDurationMin === 5 ? p.best5 : p.best10;
+          const bestLabel = modeBest && modeBest.score > 0 ? `N${modeBest.level} · ${modeBest.score}p` : "Ny!";
+          card.innerHTML = `
+            <div class="avatar-circle">${avatarHTML(p)}</div>
+            <div class="profile-name">${escapeHtml(p.name)}</div>
+            <div class="profile-best">${bestLabel}</div>`;
+          card.addEventListener("click", () => {
+            state.selectedProfileId = p.id; ProfileStore.setSelectedId(p.id); renderHome();
+          });
+          strip.appendChild(card);
+        });
+        const addBtn = document.createElement("button");
+        addBtn.type = "button"; addBtn.className = "profile-card add-new";
+        addBtn.innerHTML = `
+          <div style="width:52px;height:52px;border-radius:50%;background:#DBEAFE;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;">+</div>
+          <div class="profile-name" style="color:#2563EB;">Ny spiller</div>`;
+        addBtn.addEventListener("click", () => openNewPlayerModal());
+        strip.appendChild(addBtn);
+        container.innerHTML = ""; container.appendChild(strip);
+      }
+
+      document.getElementById("dur5Btn").classList.toggle("active", state.selectedDurationMin === 5);
+      document.getElementById("dur10Btn").classList.toggle("active", state.selectedDurationMin === 10);
+
+      const miniLb = document.getElementById("homeMiniLeaderboard");
+      const top3 = HighScoreStore.load(state.selectedDurationMin).slice(0, 3);
+      if (top3.length > 0) {
+        miniLb.classList.remove("hidden");
+        const medals = ["🥇", "🥈", "🥉"];
+        miniLb.innerHTML = `
+          <div class="section-heading" style="font-size:14px;">
+            <span>🏆 Top 3 (${state.selectedDurationMin} min)</span>
+            <span style="font-size:12px;color:#2B82E6;">Se alle ›</span>
+          </div>
+          ${top3.map((e, i) => `
+            <div class="mini-lb-row">
+              <span style="width:24px;text-align:center;font-size:17px;">${medals[i]}</span>
+              <div class="avatar-circle avatar-sm">${avatarHTML(e)}</div>
+              <span style="flex:1;font-weight:900;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(e.name)}</span>
+              <span class="lb-lvl-tag" style="background:${levelColor(e.level)};">Niveau ${e.level}</span>
+              <span class="lb-pts">${e.score}p</span>
+            </div>`).join("")}`;
+      } else {
+        miniLb.classList.add("hidden");
+      }
+    }
+
+    function updateAttemptDotsUI() {
+      const remaining = Math.max(0, MAX_WRONG_PER_TASK - state.wrongCountInTask);
+      for (let i = 0; i < MAX_WRONG_PER_TASK; i++) {
+        const dot = document.getElementById(`dot${i}`);
+        if (!dot) continue;
+        const isAlive = i < remaining;
+        dot.classList.toggle("used", !isAlive);
+        dot.classList.toggle("last-chance", isAlive && remaining === 1);
+      }
+    }
+
+    function renderGame() {
+      const task = state.task;
+      if (!task) return;
+      const { isTablet, isTightLandscape, isCompact, availW } = layoutProfile();
+
+      const p = activeProfile();
+      document.getElementById("gamePlayerAvatar").innerHTML = avatarHTML(p);
+      document.getElementById("scoreText").textContent = String(state.score);
+      const lvlBadge = document.getElementById("gameLevelBadge");
+      lvlBadge.textContent = `N${state.level}`;
+      lvlBadge.style.background = levelColor(state.level);
+
+      const bar = document.getElementById("progressBar");
+      bar.innerHTML = "";
+      const filled = state.leveledUpJustNow ? TASKS_PER_LEVEL : state.tasksInLevel;
+      const iconPx = isTablet ? 14 : 11;
+      for (let i = 0; i < TASKS_PER_LEVEL; i++) {
+        const done = i < filled;
+        const active = i === filled && !state.isCelebrating;
+        const cap = document.createElement("div");
+        cap.className = "progress-cap";
+        if (done) { cap.style.background = "#FCBF26"; cap.innerHTML = `<span style="font-size:${iconPx}px;color:#fff;line-height:1;">★</span>`; }
+        else if (active) { cap.style.background = "rgba(51,153,245,0.22)"; cap.style.border = `2px solid ${levelColor(state.level)}`; }
+        else { cap.style.background = "rgba(196,214,234,0.45)"; }
+        bar.appendChild(cap);
+      }
+
+      const card = document.getElementById("shopCard");
+      card.style.borderColor = state.isCelebrating ? "#3DC275" : (state.isSkippingTask ? "#F59E0B" : "transparent");
+
+      const praiseBadge = document.getElementById("praiseBadge");
+      if (state.isCelebrating && state.celebrationPraise) {
+        praiseBadge.classList.remove("hidden");
+        praiseBadge.style.background = state.leveledUpJustNow ? "#D18F14" : "#38C470";
+        praiseBadge.innerHTML = `<span>${state.leveledUpJustNow ? "✨" : "⭐"}</span><span>${state.celebrationPraise}</span>`;
+      } else if (state.guidanceBanner) {
+        praiseBadge.classList.remove("hidden");
+        praiseBadge.style.background = state.isSkippingTask ? "#F59E0B" : "#3399F5";
+        praiseBadge.innerHTML = `<span>${state.guidanceBanner}</span>`;
+      } else {
+        praiseBadge.classList.add("hidden");
+      }
+
+      // Shop items row
+      const itemsStage = document.getElementById("shopItemsStage");
+      itemsStage.innerHTML = task.items.map((it, idx) => `
+        ${idx > 0 ? `<span style="font-size:28px;font-weight:900;color:#3399F5;">+</span>` : ""}
+        <div class="shop-item-box">
+          <span class="shop-emoji">${it.emoji}</span>
+          <span class="price-tag">${it.price} kr.</span>
+        </div>`).join("");
+
+      const workStage = document.getElementById("shopWorkStage");
+      const hintBox = document.getElementById("shopHintBox");
+      const showHint = state.hintsUsedInTask > 0;
+      const sum = placedSum();
+      let recommendedCoin = null;
+
+      if (task.mode === "pay") {
+        // Render interactive counter with placed coins
+        workStage.innerHTML = `
+          <div class="counter-box">
+            <div class="counter-header">
+              <span>${state.placedCoins.length ? "Tryk på en mønt for at fjerne den" : "Tryk på mønterne herunder for at betale"}</span>
+              ${state.placedCoins.length && !state.isCelebrating ? `<button id="clearCounterBtn" type="button" class="clear-counter-btn">🧹 Ryd</button>` : ""}
+            </div>
+            <div id="counterCoinsWrap" class="counter-coins-wrap">
+              ${state.placedCoins.length === 0 ? `<span style="font-size:13px;font-weight:800;color:#94A3B8;">Kassen er tom</span>` : ""}
+            </div>
+          </div>`;
+
+        const wrap = document.getElementById("counterCoinsWrap");
+        state.placedCoins.forEach((val, idx) => {
+          const spec = PengeLegEngine.DENOMINATIONS[val];
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = `counter-coin-chip ${spec ? spec.kind : "silver"}`;
+          chip.textContent = `${val} kr ×`;
+          chip.addEventListener("click", (e) => { e.stopPropagation(); removeCoinAt(idx); });
+          wrap.appendChild(chip);
+        });
+        const clr = document.getElementById("clearCounterBtn");
+        if (clr) clr.addEventListener("click", (e) => { e.stopPropagation(); clearCounter(); });
+
+        if (showHint && !state.isCelebrating) {
+          const diff = task.targetAmount - sum;
+          if (diff > 0) {
+            recommendedCoin = PengeLegEngine.nextSmartCoin(diff, task.coins);
+            hintBox.textContent = `💡 På disken: ${sum} kr. · mangler ${diff} kr. (prøv ${recommendedCoin} kr)`;
+          } else if (diff < 0) {
+            hintBox.textContent = `💡 På disken: ${sum} kr. · det er ${-diff} kr. for meget!`;
+          } else {
+            hintBox.textContent = `💡 På disken: ${sum} kr. · helt præcis! Tryk Betal!`;
+          }
+          hintBox.classList.remove("hidden");
+        } else {
+          hintBox.classList.add("hidden");
+        }
+      } else {
+        // Change mode
+        const paidSpec = PengeLegEngine.DENOMINATIONS[task.paidWith] || { kind: "gold", label: `${task.paidWith} kr` };
+        const isBill = task.paidWith >= 50;
+        const paidVisual = isBill
+          ? `<span class="dk-bill ${paidSpec.kind}" style="padding:7px 16px;font-size:18px;">${task.paidWith} kr.</span>`
+          : `<span class="dk-coin ${paidSpec.kind}" style="width:54px;height:54px;font-size:17px;">${task.paidWith}</span>`;
+        workStage.innerHTML = `
+          <div class="change-prompt-row">
+            <span style="font-size:15px;font-weight:900;color:#334E68;">Du betaler med:</span>
+            ${paidVisual}
+            <span style="font-size:15px;font-weight:900;color:#2563EB;">→ Hvor meget tilbage?</span>
+          </div>`;
+
+        if (showHint && !state.isCelebrating) {
+          hintBox.textContent = `💡 ${task.hintText}`;
+          hintBox.classList.remove("hidden");
+        } else {
+          hintBox.classList.add("hidden");
+        }
+      }
+
+      // Middle Action Row
+      updateAttemptDotsUI();
+      document.getElementById("attemptsPill").classList.toggle("hidden", state.isCelebrating);
+      const hintBtn = document.getElementById("hintBtn");
+      const payBtn = document.getElementById("paySubmitBtn");
+      const nextBtn = document.getElementById("nextTaskBtn");
+      hintBtn.classList.toggle("hidden", state.isCelebrating || state.isSkippingTask);
+      payBtn.classList.toggle("hidden", task.mode !== "pay" || state.isCelebrating || state.isSkippingTask);
+      payBtn.disabled = state.placedCoins.length === 0 || state.isInputLocked;
+      nextBtn.classList.toggle("hidden", !state.isCelebrating);
+
+      const hintUsed = state.hintsUsedInTask >= MAX_HINTS_PER_TASK;
+      hintBtn.disabled = hintUsed;
+      hintBtn.classList.toggle("btn-hint", !hintUsed);
+      hintBtn.classList.toggle("btn-hint-used", hintUsed);
+      hintBtn.classList.toggle("btn-hint-encourage", !hintUsed && state.encourageHint);
+
+      // Bottom Tray: Wallet of Danish Coins/Bills OR Change Choice Tiles
+      const tray = document.getElementById("tileTray");
+      tray.classList.toggle("tray-listening", state.isListenPause || state.isSkippingTask);
+      tray.innerHTML = "";
+
+      if (task.mode === "pay") {
+        const coins = task.coins;
+        const rows = coins.length <= 4 ? [coins] : [coins.slice(0, 3), coins.slice(3)];
+        const gap = isTablet ? 20 : 14;
+        rows.forEach(row => {
+          const rowDiv = document.createElement("div");
+          rowDiv.className = "tile-row";
+          rowDiv.style.gap = `${gap}px`;
+          row.forEach(val => {
+            const spec = PengeLegEngine.DENOMINATIONS[val];
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const glow = recommendedCoin === val ? "coin-hint-glow" : "";
+            if (val >= 50) {
+              const bw = isTablet ? 124 : (isCompact ? 92 : 104);
+              const bh = isTablet ? 74 : (isCompact ? 56 : 64);
+              btn.className = `chunky-btn dk-bill ${spec.kind} ${glow}`;
+              btn.style.width = `${bw}px`; btn.style.height = `${bh}px`;
+              btn.style.fontSize = `${isTablet ? 26 : 20}px`;
+              btn.style.marginBottom = "5px";
+              btn.textContent = `${val} kr`;
+            } else {
+              const baseSide = isTablet ? (isTightLandscape ? 82 : 94) : (isCompact ? 66 : 78);
+              const sizeBonus = val >= 10 ? 6 : (val === 5 ? 4 : 0);
+              const side = baseSide + sizeBonus;
+              btn.className = `chunky-btn dk-coin ${spec.kind} ${glow}`;
+              btn.style.width = `${side}px`; btn.style.height = `${side}px`;
+              btn.style.fontSize = `${isTablet ? 26 : 21}px`;
+              btn.style.marginBottom = "5px";
+              btn.innerHTML = `<span>${val}</span><span style="font-size:${isTablet ? 13 : 11}px;opacity:0.8;">kr</span>`;
+            }
+            btn.setAttribute("aria-label", `Læg ${val} kroner`);
+            btn.addEventListener("click", () => addCoinToCounter(val));
+            rowDiv.appendChild(btn);
+          });
+          tray.appendChild(rowDiv);
+        });
+      } else {
+        // 6 change choice tiles (3x2)
+        const choices = task.choices;
+        const rows = [choices.slice(0, 3), choices.slice(3)];
+        const hGap = isTablet ? 16 : 10;
+        const rawW = Math.floor((availW - hGap * 2) / 3);
+        const tileW = Math.min(isTablet ? 184 : 118, Math.max(92, rawW));
+        const tileH = isTablet ? (isTightLandscape ? 74 : 88) : (isCompact ? 60 : 72);
+        const tileFont = isTablet ? 30 : 22;
+        const tileRadius = isTablet ? 24 : 20;
+
+        rows.forEach(row => {
+          const rowDiv = document.createElement("div");
+          rowDiv.className = "tile-row";
+          rowDiv.style.gap = `${hGap}px`;
+          row.forEach(choice => {
+            if (choice.eliminated) {
+              const ghost = document.createElement("div");
+              ghost.style.width = `${tileW}px`; ghost.style.height = `${tileH}px`;
+              ghost.style.borderRadius = `${tileRadius}px`;
+              ghost.style.background = "rgba(240,247,255,0.55)";
+              ghost.style.border = "1.5px dashed rgba(196,217,240,0.65)";
+              ghost.style.marginBottom = "5px";
+              rowDiv.appendChild(ghost);
+            } else {
+              const btn = document.createElement("button");
+              const showCorrect = state.isCelebrating && choice.isCorrect;
+              btn.className = `chunky-btn ans-tile ${showCorrect ? "tile-correct-pop" : ""}`;
+              btn.style.width = `${tileW}px`; btn.style.height = `${tileH}px`;
+              btn.style.borderRadius = `${tileRadius}px`;
+              btn.style.fontSize = `${tileFont}px`;
+              btn.style.marginBottom = "5px";
+              btn.textContent = choice.label;
+              btn.addEventListener("click", () => tapChangeChoice(choice.id, btn));
+              rowDiv.appendChild(btn);
+            }
+          });
+          tray.appendChild(rowDiv);
+        });
+      }
+    }
+
+    function renderLeaderboardRows(targetEl, durationMin = 5, highlightId = null) {
+      const list = HighScoreStore.load(durationMin);
+      if (!list.length) {
+        targetEl.innerHTML = `<div style="text-align:center;color:#64748B;padding:18px 8px;font-weight:700;">Ingen rekorder endnu i ${durationMin}-minutters spillet — sæt den første! 🏆</div>`;
+        return;
+      }
+      const medals = ["🥇", "🥈", "🥉"];
+      targetEl.innerHTML = list.slice(0, 15).map((e, i) => `
+        <div class="lb-row ${e.id === highlightId ? "highlight" : ""}">
+          <div class="lb-rank">${i < 3 ? medals[i] : `${i + 1}.`}</div>
+          <div class="avatar-circle avatar-md">${avatarHTML(e)}</div>
+          <div class="lb-meta">
+            <div class="lb-name">${escapeHtml(e.name)}</div>
+            <div class="lb-sub">${e.solved} kunder · ${formatDateDK(e.date)}</div>
+          </div>
+          <div class="lb-right">
+            <span class="lb-lvl-tag" style="background:${levelColor(e.level)};">Niveau ${e.level}</span>
+            <span class="lb-pts">${e.score} point</span>
+          </div>
+        </div>`).join("");
+    }
+
+    function renderComplete() {
+      const p = activeProfile();
+      document.getElementById("completeAvatar").innerHTML = avatarHTML(p);
+      document.getElementById("completeHeadline").textContent = p
+        ? `Super købmand, ${p.name}! (${state.runDurationMin} min)`
+        : `Super købmand! (${state.runDurationMin} min)`;
+      document.getElementById("completeRecordBadge").classList.toggle("hidden", !state.lastRunWasNewRecord);
+      document.getElementById("resLevel").textContent = String(state.level);
+      document.getElementById("resScore").textContent = String(state.score);
+      document.getElementById("resSolved").textContent = String(state.tasksSolved);
+
+      const tabMin = state.activeLbTabMin;
+      document.getElementById("completeLbHeading").textContent = `🏆 High Score · ${tabMin} min`;
+      document.getElementById("compTab5").classList.toggle("active", tabMin === 5);
+      document.getElementById("compTab10").classList.toggle("active", tabMin === 10);
+      renderLeaderboardRows(
+        document.getElementById("completeLeaderboardList"),
+        tabMin,
+        tabMin === state.runDurationMin ? state.lastSavedScoreId : null
+      );
+    }
+
+    // Camera & Profile Modal
+    const camState = { stream: null, photoDataUrl: null, selectedEmoji: "🦊" };
+    function stopCameraStream() {
+      if (camState.stream) { camState.stream.getTracks().forEach(t => t.stop()); camState.stream = null; }
+      const video = document.getElementById("cameraVideo"); video.srcObject = null; video.classList.add("hidden");
+    }
+    function updateCameraUI() {
+      const hasStream = Boolean(camState.stream); const hasPhoto = Boolean(camState.photoDataUrl);
+      document.getElementById("cameraVideo").classList.toggle("hidden", !hasStream);
+      const img = document.getElementById("photoPreview"); img.classList.toggle("hidden", hasStream || !hasPhoto);
+      if (hasPhoto) img.src = camState.photoDataUrl;
+      const emojiPreview = document.getElementById("fallbackEmojiPreview"); emojiPreview.classList.toggle("hidden", hasStream || hasPhoto);
+      emojiPreview.textContent = camState.selectedEmoji;
+      document.getElementById("startCamBtn").classList.toggle("hidden", hasStream || hasPhoto);
+      document.getElementById("snapPhotoBtn").classList.toggle("hidden", !hasStream);
+      document.getElementById("retakePhotoBtn").classList.toggle("hidden", hasStream || !hasPhoto);
+      document.getElementById("savePlayerBtn").disabled = document.getElementById("playerNameInput").value.trim().length === 0;
+    }
+    function openNewPlayerModal() {
+      camState.photoDataUrl = null;
+      camState.selectedEmoji = AVATAR_EMOJIS[state.profiles.length % AVATAR_EMOJIS.length];
+      stopCameraStream();
+      const input = document.getElementById("playerNameInput"); input.value = "";
+      const status = document.getElementById("cameraStatusMsg"); status.classList.add("hidden"); status.textContent = "";
+      const picker = document.getElementById("emojiAvatarPicker"); picker.innerHTML = "";
+      AVATAR_EMOJIS.forEach(em => {
+        const b = document.createElement("button"); b.type = "button";
+        b.className = `emoji-opt ${em === camState.selectedEmoji ? "active" : ""}`; b.textContent = em;
+        b.addEventListener("click", () => {
+          stopCameraStream(); camState.photoDataUrl = null; camState.selectedEmoji = em;
+          picker.querySelectorAll(".emoji-opt").forEach(el => el.classList.toggle("active", el.textContent === em));
+          updateCameraUI();
+        });
+        picker.appendChild(b);
+      });
+      updateCameraUI();
+      document.getElementById("newPlayerBackdrop").classList.remove("hidden");
+      setTimeout(() => input.focus(), 180);
+    }
+    function closeNewPlayerModal() { stopCameraStream(); document.getElementById("newPlayerBackdrop").classList.add("hidden"); }
+    async function startFrontCamera() {
+      const status = document.getElementById("cameraStatusMsg"); status.classList.add("hidden");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        status.textContent = "Brug knappen 'Vælg / kamera' for at tage et billede."; status.classList.remove("hidden");
+        document.getElementById("fileCameraInput").click(); return;
+      }
+      try {
+        stopCameraStream();
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 480 } }, audio: false });
+        camState.stream = stream; camState.photoDataUrl = null;
+        const video = document.getElementById("cameraVideo"); video.srcObject = stream; await video.play();
+        updateCameraUI();
+      } catch (_) {
+        status.textContent = "Kunne ikke åbne live-kamera — brug 'Vælg / kamera' eller vælg en figur.";
+        status.classList.remove("hidden"); updateCameraUI();
+      }
+    }
+    function snapFromVideo() {
+      const video = document.getElementById("cameraVideo");
+      if (!video.videoWidth || !video.videoHeight) return;
+      const size = 180; const canvas = document.createElement("canvas"); canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext("2d"); const side = Math.min(video.videoWidth, video.videoHeight);
+      ctx.translate(size, 0); ctx.scale(-1, 1);
+      ctx.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, size, size);
+      camState.photoDataUrl = canvas.toDataURL("image/jpeg", 0.78); stopCameraStream(); updateCameraUI();
+    }
+    function handleFileCamera(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 180; const canvas = document.createElement("canvas"); canvas.width = size; canvas.height = size;
+          const ctx = canvas.getContext("2d"); const side = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+          camState.photoDataUrl = canvas.toDataURL("image/jpeg", 0.78); stopCameraStream(); updateCameraUI();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function saveNewPlayer() {
+      const name = document.getElementById("playerNameInput").value.trim();
+      if (!name) return;
+      stopCameraStream();
+      const created = ProfileStore.create({ name, photoDataUrl: camState.photoDataUrl, fallbackEmoji: camState.selectedEmoji });
+      state.profiles = ProfileStore.loadAll(); state.selectedProfileId = created.id;
+      closeNewPlayerModal(); renderHome(); startTimedRun();
+    }
+
+    function renderLeaderboardModal(tabMin) {
+      state.activeLbTabMin = tabMin;
+      const body = document.getElementById("leaderboardModalBody");
+      body.innerHTML = `
+        <div class="lb-tabs" role="tablist" aria-label="Vælg High Score liste">
+          <button id="modalTab5" type="button" class="lb-tab ${tabMin === 5 ? "active" : ""}">⏱ 5 minutter</button>
+          <button id="modalTab10" type="button" class="lb-tab ${tabMin === 10 ? "active" : ""}">⏱ 10 minutter</button>
+        </div>
+        <div id="lbModalList" style="display:flex;flex-direction:column;gap:8px;"></div>`;
+      document.getElementById("modalTab5").addEventListener("click", () => renderLeaderboardModal(5));
+      document.getElementById("modalTab10").addEventListener("click", () => renderLeaderboardModal(10));
+      renderLeaderboardRows(document.getElementById("lbModalList"), tabMin);
+    }
+    function openLeaderboardModal() {
+      renderLeaderboardModal(state.selectedDurationMin);
+      document.getElementById("leaderboardBackdrop").classList.remove("hidden");
+    }
+    function openParentSheet() {
+      state.profiles = ProfileStore.loadAll();
+      const c = document.getElementById("parentSheetContent");
+      const profilesHtml = state.profiles.length
+        ? state.profiles.map(p => `
+            <div class="p-row" style="padding:6px 0;border-bottom:1px solid #F1F5F9;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div class="avatar-circle avatar-sm">${avatarHTML(p)}</div>
+                <div>
+                  <div style="font-weight:800;">${escapeHtml(p.name)}</div>
+                  <div style="font-size:12px;color:#64748B;">5 min: N${p.best5?.level || 0} (${p.best5?.score || 0}p) · 10 min: N${p.best10?.level || 0} (${p.best10?.score || 0}p)</div>
+                </div>
+              </div>
+              <button data-del-profile="${p.id}" style="border:0;background:#FEE2E2;color:#DC2626;border-radius:10px;padding:6px 10px;font-weight:800;font-size:12px;cursor:pointer;">Slet</button>
+            </div>`).join("")
+        : `<div style="color:#64748B;font-size:13px;">Ingen spillere oprettet endnu.</div>`;
+
+      const levelsHtml = PengeLegEngine.LEVEL_INFO.map(info => `
+        <div class="p-row" style="padding:4px 0;border-bottom:1px solid #F1F5F9;font-size:13px;">
+          <div>
+            <span class="lb-lvl-tag" style="background:${levelColor(info.level)};margin-right:6px;">${info.title}</span>
+            <strong>${info.desc}</strong>
+          </div>
+          <span style="color:#64748B;white-space:nowrap;font-size:12px;">${info.grade}</span>
+        </div>`).join("");
+
+      c.innerHTML = `
+        <div class="p-card">
+          <div class="p-label">Regler i PengeLeg</div>
+          <div style="font-size:13px;color:#334E68;line-height:1.45;">
+            • Danske mønter (<strong>1, 2, 5, 10, 20 kr.</strong>) og sedler (<strong>50, 100 kr.</strong>).<br/>
+            • Læg mønter op på disken og tryk <strong>✓ Betal!</strong> — eller regn byttepenge ud.<br/>
+            • Hint-pæren kan bruges <strong>1 gang pr. opgave</strong> (viser tæller + næste smarte mønt, eller fjerner halve forkerte byttepenge-svar).<br/>
+            • <strong>2 forkerte forsøg</strong> giver ny kunde med <strong>0 point</strong>.
+          </div>
+        </div>
+        <div class="p-card"><div class="p-label">Sværhedskurve (0. → 3. klasse)</div>${levelsHtml}</div>
+        <div class="p-card"><div class="p-label">Spillere på denne enhed (${state.profiles.length})</div>${profilesHtml}</div>
+        <button id="clearHighScoresBtn" class="p-reset-btn">Nulstil begge High Score-lister</button>`;
+
+      c.querySelectorAll("[data-del-profile]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (confirm("Slet denne spiller fra enheden?")) {
+            ProfileStore.remove(btn.getAttribute("data-del-profile"));
+            state.profiles = ProfileStore.loadAll();
+            state.selectedProfileId = ProfileStore.getSelectedId();
+            openParentSheet(); renderHome();
+          }
+        });
+      });
+      document.getElementById("clearHighScoresBtn").addEventListener("click", () => {
+        if (confirm("Vil du slette alle rekorder på både 5- og 10-minutters High Score-listerne?")) {
+          HighScoreStore.clear(); openParentSheet(); renderHome();
+        }
+      });
+      document.getElementById("parentSheetBackdrop").classList.remove("hidden");
+    }
+
+    document.getElementById("dur5Btn").addEventListener("click", () => { state.selectedDurationMin = 5; saveSelectedDuration(5); renderHome(); });
+    document.getElementById("dur10Btn").addEventListener("click", () => { state.selectedDurationMin = 10; saveSelectedDuration(10); renderHome(); });
+    document.getElementById("compTab5").addEventListener("click", () => { state.activeLbTabMin = 5; renderComplete(); });
+    document.getElementById("compTab10").addEventListener("click", () => { state.activeLbTabMin = 10; renderComplete(); });
+    document.getElementById("playBtn").addEventListener("click", startTimedRun);
+    document.getElementById("playAgainBtn").addEventListener("click", startTimedRun);
+    document.getElementById("completeHomeBtn").addEventListener("click", returnHomeDirect);
+    document.getElementById("gameHomeBtn").addEventListener("click", () => {
+      document.getElementById("stopConfirmMsg").textContent = state.score > 0
+        ? `Du har ${state.score} point på Niveau ${state.level}. Pointene gemmes på High Score-listen!`
+        : "Vil du tilbage til forsiden?";
+      document.getElementById("stopConfirmBackdrop").classList.remove("hidden");
+    });
+    document.getElementById("cancelStopBtn").addEventListener("click", () => document.getElementById("stopConfirmBackdrop").classList.add("hidden"));
+    document.getElementById("confirmStopBtn").addEventListener("click", () => {
+      document.getElementById("stopConfirmBackdrop").classList.add("hidden");
+      if (state.score > 0) finishRun(false); else returnHomeDirect();
+    });
+    document.getElementById("speakerBtn").addEventListener("click", (e) => { e.stopPropagation(); repeatTaskAudio(); });
+    document.getElementById("shopCard").addEventListener("click", repeatTaskAudio);
+    document.getElementById("hintBtn").addEventListener("click", requestHint);
+    document.getElementById("paySubmitBtn").addEventListener("click", submitPayment);
+    document.getElementById("nextTaskBtn").addEventListener("click", () => advanceToNextTask(true));
+    document.getElementById("openLeaderboardBtn").addEventListener("click", openLeaderboardModal);
+    document.getElementById("homeMiniLeaderboard").addEventListener("click", openLeaderboardModal);
+    document.getElementById("closeLeaderboardBtn").addEventListener("click", () => document.getElementById("leaderboardBackdrop").classList.add("hidden"));
+    document.getElementById("leaderboardBackdrop").addEventListener("click", (e) => { if (e.target.id === "leaderboardBackdrop") document.getElementById("leaderboardBackdrop").classList.add("hidden"); });
+    document.getElementById("openParentBtn").addEventListener("click", openParentSheet);
+    document.getElementById("closeParentBtn").addEventListener("click", () => document.getElementById("parentSheetBackdrop").classList.add("hidden"));
+    document.getElementById("parentSheetBackdrop").addEventListener("click", (e) => { if (e.target.id === "parentSheetBackdrop") document.getElementById("parentSheetBackdrop").classList.add("hidden"); });
+    document.getElementById("closeNewPlayerBtn").addEventListener("click", closeNewPlayerModal);
+    document.getElementById("newPlayerBackdrop").addEventListener("click", (e) => { if (e.target.id === "newPlayerBackdrop") closeNewPlayerModal(); });
+    document.getElementById("startCamBtn").addEventListener("click", startFrontCamera);
+    document.getElementById("snapPhotoBtn").addEventListener("click", snapFromVideo);
+    document.getElementById("retakePhotoBtn").addEventListener("click", startFrontCamera);
+    document.getElementById("fileCameraInput").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) handleFileCamera(f);
+      e.target.value = "";
+    });
+    document.getElementById("playerNameInput").addEventListener("input", updateCameraUI);
+    document.getElementById("playerNameInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveNewPlayer(); } });
+    document.getElementById("savePlayerBtn").addEventListener("click", saveNewPlayer);
+    window.addEventListener("resize", () => render());
+    window.addEventListener("orientationchange", () => setTimeout(() => render(), 80));
+
+    render();
+  </script>
+</body>
+</html>
